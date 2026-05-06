@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Galería de Trabajos — EVR Servis</title>
+  <link rel="icon" href="img/galeria/logo.jpg">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <style>
+    /* ── gallery grid ── */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+      margin-top: 2.5rem;
+    }
+    @media (max-width: 900px) {
+      .gallery-grid { grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+    }
+    @media (max-width: 540px) {
+      .gallery-grid { grid-template-columns: 1fr; gap: .9rem; }
+    }
+
+    /* ── gallery card ── */
+    .gal-card {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      background: var(--dark2);
+      box-shadow: 0 4px 20px rgba(0,0,0,.25);
+      transition: transform .3s, box-shadow .3s, grid-column .4s;
+    }
+    .gal-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 10px 36px rgba(0,0,0,.4);
+    }
+    .gal-card.expanded {
+      grid-column: 1 / -1;
+      transform: none;
+      box-shadow: 0 12px 48px rgba(0,0,0,.5);
+    }
+    .gal-card img {
+      width: 100%;
+      height: 480px;
+      object-fit: cover;
+      display: block;
+      transition: height .4s ease, transform .5s;
+    }
+    .gal-card.expanded img {
+      height: 700px;
+      object-fit: contain;
+      background: #0a0e16;
+    }
+    @media (max-width: 900px) {
+      .gal-card img { height: 380px; }
+      .gal-card.expanded img { height: 520px; }
+    }
+    @media (max-width: 540px) {
+      .gal-card img { height: 440px; }
+      .gal-card.expanded img { height: 520px; }
+    }
+    .gal-card:not(.expanded):hover img {
+      transform: scale(1.05);
+    }
+
+    /* ── overlay ── */
+    .gal-overlay {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: linear-gradient(to top, rgba(10,14,22,.85) 0%, rgba(10,14,22,.05) 55%, transparent 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 1.2rem 1.1rem;
+      opacity: 0;
+      transition: opacity .3s;
+      pointer-events: none;
+    }
+    .gal-card:hover .gal-overlay,
+    .gal-card.expanded .gal-overlay {
+      opacity: 1;
+    }
+    .gal-location {
+      font-family: var(--font-head);
+      font-size: .68rem;
+      font-weight: 700;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: .3rem;
+    }
+    .gal-action {
+      font-family: var(--font-head);
+      font-size: .72rem;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: .4rem;
+    }
+
+    /* ── caption bar ── */
+    .gal-caption {
+      padding: .75rem 1rem;
+      background: var(--dark2);
+      border-top: 1px solid rgba(212,160,23,.15);
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+    }
+    .gal-caption-text {
+      font-family: var(--font-head);
+      font-size: .7rem;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--steel-light);
+    }
+    .gal-caption-close {
+      margin-left: auto;
+      font-family: var(--font-head);
+      font-size: .65rem;
+      letter-spacing: 1px;
+      color: var(--gold);
+      display: none;
+    }
+    .gal-card.expanded .gal-caption-close { display: block; }
+
+    /* ── video card ── */
+    .gal-video-thumb {
+      position: relative;
+      overflow: hidden;
+    }
+    .gal-video-thumb video {
+      transition: height .4s ease;
+    }
+    .gal-card.expanded .gal-video-thumb video {
+      height: 700px;
+      object-fit: contain;
+    }
+    @media (max-width: 900px) {
+      .gal-card.expanded .gal-video-thumb video { height: 520px; }
+    }
+    @media (max-width: 540px) {
+      .gal-video-thumb video { height: 440px !important; }
+      .gal-card.expanded .gal-video-thumb video { height: 520px; }
+    }
+    .gal-video-play-btn {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: opacity .25s;
+    }
+    .gal-video-play-btn:hover svg circle { fill: rgba(10,14,22,.85); }
+    .gal-video-play-btn.hidden { opacity: 0; pointer-events: none; }
+    .gal-video-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: var(--gold);
+      color: #0a0e16;
+      font-family: var(--font-head);
+      font-size: .62rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      padding: .25rem .6rem;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- PAGE HERO -->
+<section class="page-hero">
+  <div class="container page-hero-inner">
+    <div class="breadcrumb"><a href="index.html">Inicio</a><span>▸</span><span>Galería</span></div>
+    <h1 class="page-title">GALERÍA DE <span class="acc">TRABAJOS</span></h1>
+    <p class="page-sub">Proyectos instalados en Cusco y provincias. Cada puerta, un compromiso de calidad y durabilidad.</p>
+  </div>
+</section>
+
+<!-- GALLERY SECTION -->
+<section class="section">
+  <div class="container">
+
+    <div class="gallery-grid">
+
+      <div class="gal-card aos">
+        <img src="img/galeria/trabajo1.png" alt="Salkantay, Cusco">
+        <div class="gal-overlay">
+          <div class="gal-location">📍 Salkantay, Cusco</div>
+          <div class="gal-action">Toca para expandir</div>
+        </div>
+        <div class="gal-caption">
+          <span style="color:var(--gold);font-size:.8rem">📍</span>
+          <span class="gal-caption-text">Salkantay, Cusco</span>
+          <span class="gal-caption-close">✕ Cerrar</span>
+        </div>
+      </div>
+
+      <!-- VIDEO -->
+      <div class="gal-card gal-video-card aos">
+        <div class="gal-video-thumb">
+          <video class="gal-vid" src="img/galeria/trabajo2.mp4" autoplay muted loop playsinline
+                 style="width:100%;height:480px;object-fit:cover;display:block;background:#0a0e16"></video>
+          <div class="gal-video-play-btn hidden" id="gal-play-btn">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="48" height="48"><circle cx="12" cy="12" r="12" fill="rgba(10,14,22,.65)"/><polygon points="10,8 18,12 10,16" fill="#D4A017"/></svg>
+          </div>
+          <div class="gal-video-badge">▶ VIDEO</div>
+        </div>
+        <div class="gal-caption">
+          <span style="color:var(--gold);font-size:.8rem">📍</span>
+          <span class="gal-caption-text">Urcos, Cusco · Puerta Seccional Levadiza</span>
+          <span class="gal-caption-close">✕ Cerrar</span>
+        </div>
+      </div>
+
+      <!-- VIDEO 2 -->
+      <div class="gal-card gal-video-card aos">
+        <div class="gal-video-thumb">
+          <video class="gal-vid" src="img/galeria/trabajo3.mp4" autoplay muted loop playsinline
+                 style="width:100%;height:480px;object-fit:cover;display:block;background:#0a0e16"></video>
+          <div class="gal-video-play-btn hidden">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="48" height="48"><circle cx="12" cy="12" r="12" fill="rgba(10,14,22,.65)"/><polygon points="10,8 18,12 10,16" fill="#D4A017"/></svg>
+          </div>
+          <div class="gal-video-badge">▶ VIDEO</div>
+        </div>
+        <div class="gal-caption">
+          <span style="color:var(--gold);font-size:.8rem">📍</span>
+          <span class="gal-caption-text">Constructora Trazzo · Frente al Mercado de Ttio</span>
+          <span class="gal-caption-close">✕ Cerrar</span>
+        </div>
+      </div>
+
+      <div class="gal-card gal-video-card aos">
+        <div class="gal-video-thumb">
+          <video class="gal-vid" src="img/galeria/trabajo4.mp4" autoplay muted loop playsinline
+                 style="width:100%;height:480px;object-fit:cover;display:block;background:#0a0e16"></video>
+          <div class="gal-video-play-btn hidden">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="48" height="48"><circle cx="12" cy="12" r="12" fill="rgba(10,14,22,.65)"/><polygon points="10,8 18,12 10,16" fill="#D4A017"/></svg>
+          </div>
+          <div class="gal-video-badge">▶ VIDEO</div>
+        </div>
+        <div class="gal-caption">
+          <span style="color:var(--gold);font-size:.8rem">📍</span>
+          <span class="gal-caption-text">San Jerónimo, Cusco</span>
+          <span class="gal-caption-close">✕ Cerrar</span>
+        </div>
+      </div>
+
+      <div class="gal-card gal-video-card aos">
+        <div class="gal-video-thumb">
+          <video class="gal-vid" src="img/galeria/trabajo5.mp4" autoplay muted loop playsinline
+                 style="width:100%;height:480px;object-fit:cover;display:block;background:#0a0e16"></video>
+          <div class="gal-video-play-btn hidden">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="48" height="48"><circle cx="12" cy="12" r="12" fill="rgba(10,14,22,.65)"/><polygon points="10,8 18,12 10,16" fill="#D4A017"/></svg>
+          </div>
+          <div class="gal-video-badge">▶ VIDEO</div>
+        </div>
+        <div class="gal-caption">
+          <span style="color:var(--gold);font-size:.8rem">📍</span>
+          <span class="gal-caption-text">Santiago, Cusco · Mantenimiento</span>
+          <span class="gal-caption-close">✕ Cerrar</span>
+        </div>
+      </div>
+
+      <div class="gal-card gal-video-card aos">
+        <div class="gal-video-thumb">
+          <video class="gal-vid" src="img/galeria/trabajo6.mp4" autoplay muted loop playsinline
+                 style="width:100%;height:480px;object-fit:cover;display:block;background:#0a0e16"></video>
+          <div class="gal-video-play-btn hidden">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="48" height="48"><circle cx="12" cy="12" r="12" fill="rgba(10,14,22,.65)"/><polygon points="10,8 18,12 10,16" fill="#D4A017"/></svg>
+          </div>
+          <div class="gal-video-badge">▶ VIDEO</div>
+        </div>
+        <div class="gal-caption">
+          <span style="color:var(--gold);font-size:.8rem">📍</span>
+          <span class="gal-caption-text">San Sebastián, Cusco</span>
+          <span class="gal-caption-close">✕ Cerrar</span>
+        </div>
+      </div>
+
+      <div class="gal-card gal-video-card aos">
+        <div class="gal-video-thumb">
+          <video class="gal-vid" src="img/galeria/trabajo7.mp4" autoplay muted loop playsinline
+                 style="width:100%;height:480px;object-fit:cover;display:block;background:#0a0e16"></video>
+          <div class="gal-video-play-btn hidden">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="48" height="48"><circle cx="12" cy="12" r="12" fill="rgba(10,14,22,.65)"/><polygon points="10,8 18,12 10,16" fill="#D4A017"/></svg>
+          </div>
+          <div class="gal-video-badge">▶ VIDEO</div>
+        </div>
+        <div class="gal-caption">
+          <span style="color:var(--gold);font-size:.8rem">📍</span>
+          <span class="gal-caption-text">Cusco · Nevado de Salkantay</span>
+          <span class="gal-caption-close">✕ Cerrar</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- CTA -->
+    <div class="txt-center aos" style="margin-top:4rem">
+      <p style="font-family:var(--font-head);font-size:.75rem;letter-spacing:2px;color:var(--steel);margin-bottom:1.5rem">¿QUIERES TU PROYECTO AQUÍ?</p>
+      <a href="https://wa.me/51927764442?text=Hola%20Servicios%20EVR%20SAC%2C%20quiero%20una%20cotizaci%C3%B3n" class="btn btn-primary btn-lg" target="_blank" rel="noopener">COTIZAR AHORA</a>
+    </div>
+
+  </div>
+</section>
+
+<script src="js/components.js"></script>
+<script src="js/main.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+  /* ── logo ── */
+  const navHex = document.querySelector('.navbar .logo-hex');
+  if (navHex) {
+    const img = document.createElement('img');
+    img.src = 'img/galeria/logo.jpg';
+    img.alt = 'Servicios EVR SAC';
+    img.style.cssText = 'height:44px;width:auto;object-fit:contain;display:block;border-radius:4px;';
+    navHex.replaceWith(img);
+  }
+  const logoName = document.querySelector('.navbar .logo-name');
+  if (logoName) logoName.textContent = 'SERVICIOS EVR SAC';
+  const logoSub = document.querySelector('.navbar .logo-sub');
+  if (logoSub) logoSub.textContent = 'SISTEMAS AUTOMÁTICOS';
+
+  const footerHex = document.querySelector('.footer .logo-hex');
+  if (footerHex) {
+    const img2 = document.createElement('img');
+    img2.src = 'img/galeria/logo.jpg';
+    img2.alt = 'Servicios EVR SAC';
+    img2.style.cssText = 'height:64px;width:auto;object-fit:contain;display:block;margin-bottom:.8rem;border-radius:6px;';
+    footerHex.replaceWith(img2);
+  }
+  const footerName = document.querySelector('.footer .logo-name');
+  if (footerName) footerName.textContent = 'SERVICIOS EVR SAC';
+
+  /* ── expand en el grid ── */
+  document.querySelectorAll('.gal-card').forEach(card => {
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('.gal-video-play-btn') || e.target.tagName === 'VIDEO') return;
+      const isExpanded = card.classList.contains('expanded');
+      document.querySelectorAll('.gal-card.expanded').forEach(c => c.classList.remove('expanded'));
+      document.querySelectorAll('.gal-vid').forEach(v => {
+        if (!v.paused) { v.pause(); v.closest('.gal-video-thumb')?.querySelector('.gal-video-play-btn')?.classList.remove('hidden'); }
+      });
+      if (!isExpanded) {
+        card.classList.add('expanded');
+        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+  });
+
+  /* ── play / pausa — genérico para todos los videos ── */
+  document.querySelectorAll('.gal-vid').forEach(vid => {
+    const playBtn = vid.closest('.gal-video-thumb')?.querySelector('.gal-video-play-btn');
+    if (!playBtn) return;
+    playBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const card = vid.closest('.gal-card');
+      if (!card.classList.contains('expanded')) {
+        document.querySelectorAll('.gal-card.expanded').forEach(c => c.classList.remove('expanded'));
+        card.classList.add('expanded');
+        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      vid.play();
+      playBtn.classList.add('hidden');
+    });
+    vid.addEventListener('pause', () => playBtn.classList.remove('hidden'));
+    vid.addEventListener('ended', () => playBtn.classList.remove('hidden'));
+    vid.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (vid.paused) { vid.play(); playBtn.classList.add('hidden'); }
+      else { vid.pause(); }
+    });
+  });
+
+});
+</script>
+</body>
+</html>
